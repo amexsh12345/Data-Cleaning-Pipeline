@@ -3,3 +3,7 @@ cleaning:
   max_length: 2048
   strip_text: true
   collapse_whitespace: true
+
+logging:
+  level: DEBUG
+  log_path: logs/pipeline.log

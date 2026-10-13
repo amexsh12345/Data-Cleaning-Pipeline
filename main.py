@@ -1,95 +1,100 @@
-import json
-from pathlib import Path
+from utils.json_io import load_jsonl,write_json,write_jsonl
+from utils.cleaning import check_repeat_ids,DataCleaner
+from utils.statistics import build_profile,count_validation_reasons
+from utils.config_loader import load_config
+import logging
+from utils.logger import setup_logging
+import time
+from utils.args import parse_args
 
-DATA_PATH=Path("D:\工作\Data-Cleaning-Pipeline\data\student.json")
-
-
-def load_data(path):
-    with path.open("r",encoding="utf-8") as file:
-        records =json.load(file)
-    if not isinstance(records,list):
-        raise ValueError("JSON顶层结构必须是一个列表")
-    return records
-
-def filter_valid_records(records):
-    valid_records=[]
-    skipped_count=0
-    for record in records:
-        if not isinstance(record,dict):
-            skipped_count+=1
-            continue
-        if record.get("id") is None or record.get("text") is None:
-            skipped_count +=1
-            continue
-        if not isinstance(record["text"],str):
-            skipped_count+=1
-            continue
-        valid_records.append(record)
-    return valid_records,skipped_count
-def calculate_text_lengths(records):
-    lengths=[]
-    for record in records:
-        text = record["text"]
-        lengths.append(len(text))
-    return lengths
-def calculate_average(lengths):
-    if lengths==0:
-        return None
-    return sum(lengths)/len(lengths)
-
-def filtered_count(lengths):
-    filterd = 0
-    for length in lengths:
-        if length<=10:
-            filterd += 1
-    kept=len(lengths)-filterd
-    return filterd,kept
-
-def find_longest_texts(maximum,records,lengths):
-    if lengths==0:
-        return None
-    longest_texts=[]
-    for record in records:
-        if len(record["text"])==maximum:
-            longest_texts.append(record["text"])
-    return longest_texts
-
-def find_max_length(lengths):
-    if lengths==0:
-        return None
-    maximum=lengths[0]
-    for length in lengths[1:]:
-        if length >maximum:
-            maximum=length
-    return maximum
+logger = logging.getLogger(__name__)
 def main():
-    try:
-        records = load_data(DATA_PATH)
-    except FileNotFoundError:
-        print(f"找不到文件：{DATA_PATH}")
-        return
-    except json.JSONDecodeError:
-        print(f"JSON 格式错误：{DATA_PATH}")
-        return
-    except ValueError as error:
-        print(f"数据结构错误：{error}")
-        return
+   args= parse_args()
+   start_time = time.perf_counter()
+   try:
 
-    valid_records,skipped_count=filter_valid_records(records)
-    lengths= calculate_text_lengths(valid_records)
-    calculate_average(lengths)
-    maximum_length=find_max_length(lengths)
-    filtered,kept=filtered_count(lengths)
-    longest_texts=find_longest_texts(maximum_length,valid_records,lengths)
-    print(f"Loaded {len(records)} records")
-    print(f"Valid records: {len(valid_records)}")
-    print(f"Skipped records: {skipped_count}")
-    if calculate_average(lengths) is None:
-        print("No valid text is available for statistics.")
-        return
-    print(f"Average text length: {calculate_average(lengths):.1f}")
-    print(f"Maximum text length: {maximum_length}")
-    print(f"Filtered:{filtered},kept:{kept}")
-    print(f"longest texts:{longest_texts}")
+       config=load_config(args.config)
+       logging_config=config["logging"]
+       setup_logging(
+           level_name=logging_config["level"],
+           log_path=logging_config["log_path"]
+       )
+       logger.info("Pipeline started.")
+       parsed_records, parse_errors = load_jsonl(args.input)
+       clean_config=config["cleaning"]
+       cleaner=DataCleaner(min_length=clean_config["min_length"],max_length=clean_config["max_length"],strip_text=clean_config["strip_text"],collapse_whitespace=clean_config["collapse_whitespace"])
+       valid_records, errors = cleaner.validate_records(parsed_records)
+       duplicate_ids, duplicate_texts, cleaned_records = check_repeat_ids(valid_records)
+
+       report = {
+           "input_path": str(args.input),
+           "parsed_record_count": len(parsed_records),
+           "parse_error_count": len(parse_errors),
+           "validation_error_count": len(errors),
+           "valid_record_count": len(valid_records),
+           "duplicate_record_count": (
+                   len(valid_records) - len(cleaned_records)
+           ),
+           "duplicate_ids": sorted(duplicate_ids),
+           "duplicate_texts": sorted(duplicate_texts),
+           "final_record_count": len(cleaned_records),
+           "profile": build_profile(cleaned_records),
+           "parse_errors": parse_errors,
+           "validation_errors": errors,
+           "validation_reason_counts": count_validation_reasons(errors)
+       }
+       if args.dry_run:
+           logger.info(
+               "Dry run enabled; output files were not written"
+           )
+       else:
+           write_jsonl(cleaned_records, args.output)
+           write_json(report, args.report)
+           logger.info(
+               "Wrote %d cleaned records to %s",
+               len(cleaned_records),
+               args.output,
+           )
+           logger.info(
+               "Report written to %s",
+               args.report,
+           )
+   except (KeyError, TypeError, ValueError) as error:
+       logger.error("Configuration error: %s", error)
+       return
+   except FileNotFoundError as error:
+       logger.error("File not found: %s", error)
+       return
+   except PermissionError as error:
+       logger.error("Permission denied: %s", error)
+       return
+
+   except UnicodeDecodeError as error:
+       logger.error("File encoding error: %s", error)
+       return
+
+   except OSError as error:
+       logger.error("File system error: %s", error)
+       return
+   if parse_errors:
+       logger.warning(
+           "Found %d parse errors",
+           len(parse_errors),
+       )
+   if errors:
+       logger.warning(
+           "Found %d invalid records",
+           len(errors),
+       )
+
+   elapsed_time = time.perf_counter() - start_time
+   logger.info("Pipeline completed successfully")
+
+   logger.info(
+       "Pipeline completed in %.3f seconds",
+       elapsed_time,
+   )
+
 if __name__ == "__main__":
     main()
+
