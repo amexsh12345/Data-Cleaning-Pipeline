@@ -1,0 +1,10 @@
+input: [../examples/text.jsonl]
+output: ../runs/near-demo
+schema: pretrain
+deduplication:
+  approximate: true
+  threshold: 0.8
+  num_perm: 128
+  shingle_size: 3
+quality:
+  language_backend: langid

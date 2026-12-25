@@ -3,7 +3,8 @@ cleaning:
   max_length: 2048
   strip_text: true
   collapse_whitespace: true
-
+  bad_words_path: data/bad_words.txt
+  match_mode: word
 logging:
   level: DEBUG
   log_path: logs/pipeline.log

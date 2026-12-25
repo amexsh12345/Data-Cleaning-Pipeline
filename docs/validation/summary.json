@@ -1,0 +1,72 @@
+{
+  "tests": "121",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "0",
+  "time": "17.589",
+  "original_worktree": {
+    "baseline_files_unchanged_except_independent_readme_update": true,
+    "readme_updated_since_snapshot": true,
+    "unstaged_patch_unchanged": false,
+    "staged_patch_unchanged": true
+  },
+  "baseline_tests_passed": 35,
+  "demo": {
+    "read": 10,
+    "kept": 4,
+    "idempotent_manifest": true
+  },
+  "local_delivery": {
+    "files": 10,
+    "idempotent": true
+  },
+  "mock_generation": {
+    "requests": 1,
+    "input_tokens": 30,
+    "output_tokens": 33,
+    "estimated_cost": 0.0,
+    "price_per_million_assumed": 0.0,
+    "cost_is_estimate": true,
+    "provider": "mock",
+    "status_counts": {
+      "accepted": 1
+    },
+    "generated_sha256": "a4fd24949db8f35ae9a0760cf8aa8cd6388ac05fbfb401034c12a4271120ed32",
+    "limitation": "timeouts may have consumed remote tokens; estimates exclude unreported usage"
+  },
+  "public_random_model_smoke": {
+    "ppl": {
+      "kept": 2,
+      "means": {
+        "ppl": 1030.6046956788466,
+        "score": 0.8871158392434988
+      }
+    },
+    "clip": {
+      "kept": 1,
+      "means": {
+        "clip_similarity": -0.016782203689217567,
+        "score": 0.8536585365853658
+      }
+    }
+  },
+  "wheel_sha256": "560dac7dcdad9a53b1706e40aff44ebfd33ffcf0aca356d0e102134c6627fe2b",
+  "unverified": [
+    "GPU",
+    "real HDFS cluster",
+    "paid DeepSeek",
+    "local Qwen/VLM deployment",
+    "authenticated external platform downloads",
+    "Docker execution",
+    "remote CI execution"
+  ],
+  "benchmark_source_tree_sha256": "ebb123e186a38b844452c3d225f938f874efaacc35d2ac0cd2fa9c960468889a",
+  "benchmark_cases": 21,
+  "base_wheel_verification": {
+    "loaded_from_site_packages": true,
+    "torch_installed": false,
+    "pyarrow_installed": false,
+    "read_records": 10,
+    "kept_records": 4
+  }
+}

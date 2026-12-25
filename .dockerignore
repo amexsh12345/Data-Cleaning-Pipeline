@@ -1,0 +1,15 @@
+.git
+.idea
+.venv
+.verification-venv
+.pytest_cache
+.benchmark-runs
+**/__pycache__
+models
+runs
+output
+audit
+logs
+.env*
+*.sqlite*
+examples/assets
