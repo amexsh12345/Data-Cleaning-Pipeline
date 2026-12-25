@@ -9,6 +9,14 @@ def calculate_average(lengths):
         return None
     return sum(lengths)/len(lengths)
 
+def count_validation_reasons(validation_errors):
+    reason_counts={}
+    for validation_error in validation_errors:
+        for reason in validation_error["reasons"]:
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+    return reason_counts
+
+
 def filtered_count(lengths):
     filterd = 0
     for length in lengths:

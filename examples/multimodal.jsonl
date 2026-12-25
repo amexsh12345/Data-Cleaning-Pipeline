@@ -1,0 +1,1 @@
+{"id":"mm-1","messages":[{"role":"user","content":"Describe this synthetic image."},{"role":"assistant","content":"A geometric checkerboard."}],"resources":[{"modality":"image","path":"assets/checker.png"}],"source":"self-authored"}

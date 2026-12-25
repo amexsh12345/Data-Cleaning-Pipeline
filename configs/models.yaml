@@ -1,0 +1,9 @@
+# Download public models explicitly first; this config never triggers remote loading.
+input: [../examples/text.jsonl]
+output: ../runs/model-demo
+quality:
+  ppl_model: sshleifer/tiny-gpt2
+  max_ppl: 100000
+  local_files_only: true
+  ppl_window: 64
+  ppl_stride: 32
