@@ -100,12 +100,17 @@ def validate_record(payload: Any, config: dict) -> tuple[dict, list[str]]:
             errors.append(f"type:{field}")
         elif isinstance(value, float) and not math.isfinite(value):
             errors.append(f"nonfinite:{field}")
-    if "messages" in fields and isinstance(record.get("messages"), list):
+    # Cleaning reads these optional fields even outside the conversational schemas.
+    if isinstance(record.get("domain"), (list, dict)):
+        errors.append("type:domain")
+    if "messages" in record and not isinstance(record["messages"], list):
+        errors.append("type:messages")
+    if isinstance(record.get("messages"), list):
         messages = record["messages"]
         for m in messages:
             if (
                 not isinstance(m, dict)
-                or m.get("role") not in {"system", "user", "assistant", "tool"}
+                or ("messages" in fields and m.get("role") not in ("system", "user", "assistant", "tool"))
                 or not isinstance(m.get("content"), str)
                 or not m["content"].strip()
             ):
@@ -119,7 +124,7 @@ def validate_record(payload: Any, config: dict) -> tuple[dict, list[str]]:
         for resource in record["resources"]:
             if (
                 not isinstance(resource, dict)
-                or resource.get("modality") not in {"image", "audio", "video"}
+                or resource.get("modality") not in ("image", "audio", "video")
                 or not isinstance(resource.get("path"), str)
                 or not resource["path"]
             ):
@@ -143,7 +148,7 @@ def validate_record(payload: Any, config: dict) -> tuple[dict, list[str]]:
             errors.append("invalid_timestamp")
         if record.get("modalities") and (
             not isinstance(record["modalities"], list)
-            or any(x not in {"image", "audio", "video", "text", "environment"} for x in record["modalities"])
+            or any(x not in ("image", "audio", "video", "text", "environment") for x in record["modalities"])
         ):
             errors.append("invalid_modalities")
         if isinstance(record.get("actions"), list):

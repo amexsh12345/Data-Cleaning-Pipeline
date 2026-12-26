@@ -1,109 +1,68 @@
-# LLM Data Cleaning & Quality Evaluation Pipeline
+# 大模型训练数据清洗与质量治理
 
-[中文说明](README_zh.md) · [Feature matrix](docs/feature_matrix.md) · [Validation](docs/validation.md) · [Implementation status](docs/implementation_status.md)
+把来源和字段不一致的训练样本整理为可追溯的数据分片。面对坏行、重复样本和中途失败，处理结果需要回答三个问题：哪些记录留下了，其他记录为什么被拒绝，重启后会不会漏掉或重复交付。
 
-A local, reproducible Python system for pretraining, SFT and multimodal training-data governance. It streams inputs, standardizes schemas, records every decision, and publishes consistent dataset snapshots with offline quality reports.
+[最小配置](configs/demo.yaml) · [输入样本](examples/text.jsonl) · [示例报告](docs/report_example/report.md) · [实现清单](docs/feature_matrix.md) · [测试代码](tests/) · [性能实验](docs/benchmarks.md)
 
-The fixtures are self-authored. Enterprise internship experience motivates the workflows; enterprise data volumes are **not** personal-project benchmark results. No enterprise code, prompts, data, credentials or models are included. A repository license has not yet been selected; see [license options](docs/license_options.md).
+## 五分钟复现
 
-```mermaid
-flowchart LR
-  A[Local JSON / JSONL / Parquet] --> B[Streaming readers + provenance]
-  S[Bounded licensed source fetch] --> A
-  B --> C[Bounded process workers]
-  C --> D[Schema + rules + media checks]
-  D --> E[Coordinator: optional PPL / CLIP / classifier]
-  E --> F[Exact + MinHash + semantic dedup]
-  F --> G[(SQLite transaction log + checkpoint)]
-  G --> H[Immutable shards + audit + review sample]
-  H --> I[Atomic manifest publication]
-  I --> J[JSON / CSV / Markdown / offline HTML]
-  I --> K[DuckDB SQL / local delivery / optional HDFS]
-  M[Mock / local Qwen / opted-in DeepSeek] --> A
-```
-
-Implemented capabilities include streaming JSON arrays/JSONL, batched Parquet, six schemas, mapping/type checks, HTML/Unicode normalization, configurable filtering and quarantine, exact disk or memory indexes, MinHash-LSH with exact Jaccard verification, language and heuristic metrics, optional model scoring, image/audio/video tools, resumable synthesis, split-leakage checks, SQL analysis and delivery. The [matrix](docs/feature_matrix.md) distinguishes implementation from live-service verification.
-
-Install with Python 3.11–3.13:
+在仓库根目录使用 Python 3.11–3.13。基础示例只用自编数据、CPU 和本地文件系统。
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv/Scripts/Activate.ps1
-# Linux/macOS: source .venv/bin/activate
+# PowerShell 用 .\.venv\Scripts\Activate.ps1 激活
+# Linux 或 macOS 用 source .venv/bin/activate 激活
 python -m pip install -e .
-```
-
-The base install needs no Torch, GPU, FFmpeg, Arrow or database service. Optional groups are independent:
-
-```bash
-python -m pip install -e ".[dev,columnar,quality,images]"
-# Models: python -m pip install -e ".[models]"
-# Other compressed audio: python -m pip install -e ".[audio]"
-```
-
-A five-minute demonstration:
-
-```bash
-python -m data_pipeline run --config configs/demo.yaml
 python -m data_pipeline run --config configs/demo.yaml --workers 2
-python -m data_pipeline run --config configs/demo.yaml --dry-run
-python -m data_pipeline synthesize --input examples/document_qa.jsonl --output runs/synthetic --provider mock
 ```
 
-Read `runs/demo/manifest.json` to find the published shards and reports. Repeating an unchanged run preserves its version and content. A successful demo reads 10 records and retains 4; invalid JSON, wrong types, short text, keywords, PII and duplicates exercise the rejection paths. [Committed report examples](docs/report_example/report.html) are generated from these synthetic fixtures.
+终端会输出统计 JSON。打开 `runs/demo/manifest.json`，按 `shards` 找数据，按 `report` 找对应版本的报告。同目录的 `audit.jsonl` 含全部决策，`duplicates.jsonl` 给出去重关联，`rejected.jsonl` 记录拒绝原因。不要把旧版本目录一起读入。
 
-Input and output retain custom metadata:
+### 一条样本与一个重复项
+
+输入的第一行来自 [text.jsonl](examples/text.jsonl)。
 
 ```json
-{"id":"example-1","text":"  <p>A synthetic training example.</p>  ","domain":"general"}
+{"id":"demo-01","text":"<p>Reliable data processing needs explicit validation and traceable decisions.</p>","source":"self-authored","domain":"engineering","split":"train"}
 ```
+
+下面摘录第一条输出的部分字段。第二行的文本在清洗后与第一行一致，默认保留第一行。
 
 ```json
-{"id":"example-1","text":"A synthetic training example.","domain":"general","_pipeline":{"source":"input.jsonl-<digest>","position":1,"status":"kept","raw_hash":"<sha256>","metrics":{"length":29}}}
+{"id":"demo-01","text":"Reliable data processing needs explicit validation and traceable decisions.","_pipeline":{"position":1,"status":"kept"}}
 ```
 
-The output above is abbreviated. Real metadata also records UID, flags, quality features and duplicate links. Rejected payloads are excluded by default; retained and human-review files contain dataset content and must be handled accordingly.
+| 读取的非空行 | 解析失败 | 结构错误 | 规则过滤 | 隔离 | 精确重复 | 保留 | 留存率 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 1 | 1 | 2 | 1 | 1 | 4 | 40% |
 
-| Schema | Required fields | Fixture |
-|---|---|---|
-| pretrain | text | examples/text.jsonl |
-| sft | messages with role/content and an assistant answer | examples/sft.jsonl |
-| image_text | image, text | examples/image_text.jsonl |
-| document_qa | document, question, answer | examples/document_qa.jsonl |
-| multimodal | messages, resources | examples/multimodal.jsonl |
-| robotics | robot_type, source, modalities, timestamp, resources, instruction, actions, environment | examples/robotics.jsonl |
+保留 4 条，按每片 3 条写成 2 片。每条记录只有一个最终状态，但可能命中多个原因。留存率使用全部非空输入作分母。这组样本刻意包含失败案例，40% 不能用于估计生产数据质量。
 
-Generate small geometric/silent assets with `python scripts/create_demo_assets.py` after installing images extras. Video generation additionally requires FFmpeg on PATH. This project annotates robotics data; it does not operate hardware.
+## 处理顺序与恢复
 
-Configuration paths are relative to the YAML file. CLI overrides are relative to the current directory. `--input`, `--output`, `--workers`, `--batch-size`, `--shard-size`, `--schema` and `--random-seed` override YAML. Unknown keys and incompatible settings fail. See [configuration and formats](docs/configuration.md) for the complete contract and Parquet representation.
+1. [读取](src/data_pipeline/readers.py)按路径排序发现文件。JSONL 逐行、JSON 数组增量解析、Parquet 分批读取。JSONL 跳过空行，保留从 1 开始的物理行号。损坏的 JSON 数组会阻止发布。
+2. [校验](src/data_pipeline/schema.py)和[清洗](src/data_pipeline/cleaning.py)处理字段映射、类型、Unicode、HTML、长度及敏感词。默认 `substring` 适合连续中文，可能把 `badge` 中的 `bad` 也命中。`word` 使用正则词边界，不做中文分词。
+3. [协调进程](src/data_pipeline/pipeline.py)按提交顺序取回处理批次，待取回批次数最多为 `workers × max_pending`。可选的模型评分完成后，仅处于 `kept` 状态的记录进入[去重](src/data_pipeline/deduplication.py)。`mark` 会放行样本并参与去重。默认按规范化文本保留首条，按 ID 去重需显式配置。
+4. [SQLite](src/data_pipeline/state.py)按批次提交决策、去重键和读取位置。重启时校验配置和源文件摘要，从头扫描未完成文件并跳过已提交位置。输入文件要保持不变，修改规则或替换源文件请改用新输出目录。
+5. [发布](src/data_pipeline/writers.py)先写分片与报告，再原子替换清单。重复运行相同输入和配置时会核对已有产物并复用快照。单机文件锁和单写入者限定了扩展能力，索引与单条大记录仍可能占用较多内存。
 
-Exact dedup stores SHA-256 fingerprints rather than raw texts in its index. Policies include ID, raw text, normalized text, combined ID/text and first/last retention. Only accepted representatives participate. MinHash candidate recall is probabilistic; exact Jaccard verification removes false positive candidates. Semantic retrieval uses a public Sentence Transformers encoder and exact cosine search for small datasets. Thresholds need labeled, domain-specific evaluation.
-
-PPL uses causal language-model logits, right padding with attention masks, overlapping windows and token-weighted negative log likelihood. Low PPL is not a universal quality label. CLIP uses normalized image/text features, local model loading and content-keyed feature caches. See [model limitations and validation](docs/models.md).
-
-SQL and delivery examples:
-
-```bash
-python -m data_pipeline analyze runs/demo --sql scripts/sql/quality_analysis.sql
-python -m data_pipeline deliver --output runs/demo --destination runs/local-delivery
-python -m data_pipeline deliver --output runs/demo --destination hdfs://example-cluster/datasets --hdfs --dry-run
-python -m data_pipeline leakage examples/text.jsonl --output runs/leakage.json
-```
-
-The SQL command requires `columnar` extras. HDFS is tested through a simulated command runner; no real Hadoop cluster has been validated. [Recovery and delivery semantics](docs/architecture.md) explain append-only source versions, transactional checkpoints and manifest-based consumption.
-
-Run tests and reproducible benchmarks:
+## 测试与验证范围
 
 ```bash
 python -m pip install -e ".[dev,columnar,quality,images]"
-python -m pytest -q
+python -m pytest -q -rs
 python -m ruff check src scripts benchmarks tests
-python benchmarks/run.py --sizes 10000 100000 --processes 1 2 4 8
-python benchmarks/run.py --sizes 1000000 --generate-only
 ```
 
-Model and FFmpeg tests explicitly skip when their dependencies or local weights are unavailable; skipped tests are never counted as passed. The local full validation includes the separately downloaded public smoke models and FFmpeg. Exact outcomes, versions and commands are in [validation](docs/validation.md). [Benchmark evidence](benchmarks/results/2026-12-25.json) contains actual timings, sampled parent/child RSS and labeled precision/recall/F1. [Analysis](docs/benchmarks.md) records the measured tradeoffs and the exploratory bug found by the first run. Million-row generation support does not imply a million-row or 6TB processing benchmark.
+Windows 如遇默认临时目录权限问题，可给 pytest 指定一个全新、可丢弃的 `--basetemp` 目录。完整复测需再安装 `.[models]`，配置 FFmpeg 和 ffprobe，并按[验证说明](docs/validation.md)显式下载两个固定版本的公开随机小模型，设置 `PIPELINE_TEST_GPT2`、`PIPELINE_TEST_CLIP`。跳过的用例单独统计。
 
-Known operational limits: a single coordinator and SQLite journal; source files must be immutable; JSON array corruption aborts publication; resume rescans an interrupted source; optional MinHash and semantic indexes grow with representatives; Parquet output uses a stable JSON payload envelope for heterogeneous schemas; filesystem atomicity assumes a local supported filesystem and does not prove power-loss safety on every device. Paid API requests require `--allow-paid`. External platform downloads and local Qwen/VLM deployments require their own access and model validation.
+| 证据层级 | 覆盖范围 |
+|---|---|
+| 完整本地回归 | Windows、Python 3.13.5、FFmpeg 6.0、CPU 模型测试环境通过 135 项，含原 121 项及 [14 项新增回归](tests/test_audit_regressions.py)。最初 35 项已计入 121 项。历史测试记录保留原日期和计数 |
+| 实际运行 | 多进程顺序、跨文件去重、12,000 条模拟数据进程中断恢复、Parquet 往返、图片及音视频处理、DuckDB。历史性能实验最大 10 万条合成样本 |
+| 受控验证 | GPT-2 与 CLIP 随机小模型只验证前向、数值路径和缓存。数据平台下载、HDFS 和合成服务使用模拟响应或命令测试 |
+| 尚未验证 | 业务语料的最佳阈值与实际收益、真实集群和付费接口、生产级吞吐。MinHash-LSH 可能漏召回，Jaccard 只复核已召回候选 |
 
-Future work: disk-backed approximate indexes, ANN evaluation at larger scales, model/domain calibration with licensed corpora, and a real HDFS staging-cluster acceptance run. See [release review](docs/release_review.md) before any public push.
+## 数据安全与使用限制
+
+样例为自行构造。状态库包含路径和保留样本，复核文件、日志及导出结果需单独管理。不要提交私有数据、权重、真实凭据或运行目录。代码使用范围见[许可说明](docs/license_options.md)。

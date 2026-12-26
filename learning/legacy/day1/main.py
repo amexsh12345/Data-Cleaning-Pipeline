@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-DATA_PATH=Path(r"D:\工作\Data-Cleaning-Pipeline\data\student.json")
+DATA_PATH = Path(__file__).resolve().parents[3] / "data" / "student.json"
 
 
 def load_data(path):

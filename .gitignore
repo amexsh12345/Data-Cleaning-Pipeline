@@ -242,3 +242,16 @@ __marimo__/
 .env.*
 !.env.example
 /docs/validation/*.raw.*
+
+# Local credentials, model weights and machine-specific test reports
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*.pt
+*.pth
+*.ckpt
+*.gguf
+/test-results.xml
