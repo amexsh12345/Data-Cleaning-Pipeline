@@ -216,3 +216,42 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated test directories and benchmark data
+/.pytest-tmp*/
+/data/day16_benchmark.jsonl
+
+# Local tools, state, assets and private evidence
+.idea/
+.vscode/
+/.benchmark-runs/
+/runs/
+/output/
+/audit/
+/logs/
+/models/
+/.tools/
+/.verification-venv/
+/examples/assets/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.parquet
+*.safetensors
+*.bin
+.env.*
+!.env.example
+/docs/validation/*.raw.*
+
+# Local credentials, model weights and machine-specific test reports
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*.pt
+*.pth
+*.ckpt
+*.gguf
+/test-results.xml

@@ -1,14 +1,20 @@
-{
-  "name": "$name$",
-  "version": "$version$",
-  "description": "$END$",
-  "main": "$main$",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/amexsh12345/Data-Cleaning-Pipeline.git"
-  },
-  "private": true
-}
+  {"id": "001", "text": "I like game AI."}
+  {"id": "002", "text": "Python data processing is useful."}
+  {"id": "003", "text": "Multimodal learning."}
+  {"id": "004", "text": "I want to build an NPC agent."}
+  {"id": "005", "text": "I want agent."}
+
+  {"id": "005", "text": "Data quality matters for model training.Data quality matters for model training.Data quality matters for model training.Data quality matters for model training."}
+  {"id": "006", "source": "demo"}
+  {"id": "006", "source": "demo1"}
+  {"id": "007", "text": ""}
+  {"id": "008"}
+
+
+  {"id": "009", "text": 1}
+  {"id": "010", "text": "Python data processing is useful."}
+  {"id": "011", "source": "demo1"}
+
+  {"id": "012", "source": "demo1"
+  {id": "013", "source": "demo1"}
+  ["001","Hello"]

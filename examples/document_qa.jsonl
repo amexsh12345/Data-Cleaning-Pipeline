@@ -1,0 +1,1 @@
+{"id":"doc-1","document":"A transaction commits a group of writes together or rolls them back.","question":"What does a transaction group together?","answer":"A group of writes.","source":"self-authored"}

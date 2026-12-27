@@ -1,0 +1,1 @@
+{"id":"sft-1","messages":[{"role":"user","content":"Explain a generator in one sentence."},{"role":"assistant","content":"A generator produces values as they are requested rather than building a complete list."}],"source":"self-authored"}

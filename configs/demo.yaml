@@ -1,0 +1,16 @@
+input: [../examples/text.jsonl]
+output: ../runs/demo
+schema: pretrain
+workers: 1
+batch_size: 4
+shard_size: 3
+filters:
+  min_length: 5
+  max_length: 2000
+  keywords: [synthetic_blocked_word]
+  pii_action: quarantine
+deduplication:
+  mode: normalized
+  backend: sqlite
+reporting:
+  review_per_stratum: 3

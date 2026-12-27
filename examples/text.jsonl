@@ -1,0 +1,10 @@
+{"id":"demo-01","text":"<p>Reliable data processing needs explicit validation and traceable decisions.</p>","source":"self-authored","domain":"engineering","split":"train"}
+{"id":"demo-02","text":"Reliable data processing needs explicit validation and traceable decisions.","source":"self-authored","domain":"engineering","split":"train"}
+{"id":"demo-03","text":"这是自行构造的中文训练数据，用于展示跨语言清洗与质量统计。","source":"self-authored","domain":"general","split":"validation"}
+{"id":"demo-04","text":"synthetic_blocked_word appears in this synthetic rejection case."}
+{"id":"demo-05","text":"Contact fictional person at demo@example.invalid for the synthetic example."}
+{"id":"demo-06","text":"x"}
+{"id":"demo-07","text":42}
+{"id":"demo-08","text":"An iterator can keep the reader bounded while a downstream list can still grow."}
+{broken synthetic record
+{"id":"demo-09","text":"Disk-backed fingerprints keep raw texts out of the exact deduplication index."}
